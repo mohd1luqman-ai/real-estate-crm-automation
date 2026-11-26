@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root{--primary:#0f172a;--secondary:#f3f4f6;--accent:#2563eb;--navy:var(--primary);--navy2:#1e293b;--blue:var(--accent);--blue-soft:#eff6ff;--mint:#ecfdf5;--green:#15803d;--amber:#b45309;--red:#b91c1c;--ink:var(--primary);--muted:#64748b;--line:#e2e8f0;--bg:var(--secondary);--white:#fff;--shadow:0 3px 12px rgba(15,23,42,.06)}
+    *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .shell{min-height:100vh;display:grid;grid-template-columns:240px minmax(0,1fr)}
+    aside{background:var(--navy);color:white;padding:25px 16px;display:flex;flex-direction:column;gap:34px}
+    .brand{display:flex;align-items:center;gap:11px;padding:0 10px}.brand-name{font-size:15px;font-weight:700;letter-spacing:.04em}.brand-sub{font-size:11px;color:#a8b8ca;margin-top:3px}
+    .nav-label{padding:0 12px;color:#8799ad;font-size:10px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;margin-bottom:8px}.nav{display:grid;gap:6px}.nav button{border:0;background:transparent;color:#c9d4e0;text-align:left;padding:12px;border-radius:10px;font-weight:600;display:flex;align-items:center;gap:12px}.nav button:hover,.nav button.active{background:var(--navy2);color:white}.nav-icon{width:20px;text-align:center;font-size:17px}.side-note{margin-top:auto;border:1px solid rgba(255,255,255,.13);border-radius:13px;padding:13px;color:#c7d3df;font-size:12px;line-height:1.5}.side-note b{display:block;color:white;margin-bottom:4px}
+    main{min-width:0;padding:28px clamp(18px,3vw,42px) 48px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}.eyebrow{color:var(--blue);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.12em}.page-title{font-size:27px;margin:5px 0 0;letter-spacing:-.03em}.top-actions{display:flex;align-items:center;gap:12px}.refresh{border:1px solid var(--line);background:white;border-radius:10px;padding:10px 13px;color:#35465a;font-weight:600;box-shadow:0 2px 7px rgba(25,45,75,.03)}.refresh:hover{border-color:#b9c8d9}.avatar{width:38px;height:38px;border-radius:50%;background:#dce9f4;color:#26445e;display:grid;place-items:center;font-weight:800}
+    .view{display:none}.view.active{display:block}.section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;margin:26px 0 14px}.section-head h2{font-size:17px;margin:0;letter-spacing:-.02em}.section-head p{color:var(--muted);font-size:12px;margin:5px 0 0}.muted{color:var(--muted)}
+    .metrics{display:grid;grid-template-columns:repeat(5,minmax(130px,1fr));gap:14px}.metric{background:var(--white);border:1px solid var(--line);border-radius:15px;padding:17px 18px;box-shadow:0 3px 10px rgba(22,38,58,.025)}.metric-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:650}.metric-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:var(--blue-soft);color:var(--blue);font-size:15px}.metric:nth-child(2) .metric-icon{background:#fff1df;color:#ba6b10}.metric:nth-child(3) .metric-icon{background:var(--mint);color:var(--green)}.metric:nth-child(4) .metric-icon{background:#fce9e7;color:var(--red)}.metric-value{font-size:30px;font-weight:750;letter-spacing:-.04em;margin-top:13px}.metric-foot{color:#8491a1;font-size:11px;margin-top:4px}
+    .overview-grid{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(400px,1.4fr);gap:16px;margin-top:18px}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:19px;box-shadow:0 4px 14px rgba(22,38,58,.03);min-width:0}.panel-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.panel-title h3{font-size:15px;margin:0}.pill{border-radius:20px;padding:5px 9px;background:#f2f5f9;color:#637286;font-size:11px;font-weight:700}
+    .pipeline{display:grid;gap:12px}.pipe-row{display:grid;grid-template-columns:145px minmax(40px,1fr) 24px;align-items:center;gap:10px;font-size:12px}.pipe-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#475569}.pipe-track{height:8px;background:#eff3f7;border-radius:99px;overflow:hidden}.pipe-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#4384ee,#73a4f4);min-width:0}.pipe-count{text-align:right;color:#27374a;font-weight:700}
+    .mini-list{display:grid;gap:0}.mini-row{display:grid;grid-template-columns:minmax(120px,1.1fr) minmax(100px,1fr) auto;gap:10px;padding:12px 0;border-top:1px solid #eef1f5;align-items:center;font-size:12px}.mini-row:first-child{border-top:0;padding-top:2px}.mini-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-detail{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.priority{font-size:10px;font-weight:750;border-radius:99px;padding:5px 8px;background:#f0f3f7;color:#5c6877;white-space:nowrap}.priority.high{background:#fff0e1;color:#a65b0c}.priority.medium{background:#edf4ff;color:#356bb8}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap}.control{border:1px solid #dce3eb;background:white;border-radius:10px;padding:9px 11px;color:#334155;min-width:160px}.control.search{min-width:240px;flex:1}.table-wrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:15px;box-shadow:0 4px 14px rgba(22,38,58,.03)}table{width:100%;border-collapse:collapse;min-width:1120px}th{text-align:left;background:#f8fafc;color:#718096;text-transform:uppercase;letter-spacing:.07em;font-size:10px;padding:12px 13px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:12px 13px;border-bottom:1px solid #edf1f5;vertical-align:top;font-size:12px}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#fbfdff}.lead-main{font-weight:700;color:#24364b}.lead-sub{font-size:11px;color:var(--muted);margin-top:4px}.cell-input{width:150px;border:1px solid #dce3eb;border-radius:8px;padding:7px 8px;background:#fff;color:#27374a}.cell-input.date{width:132px}.notes-input{width:180px;min-height:35px;resize:vertical;border:1px solid #dce3eb;border-radius:8px;padding:7px 8px}.save-row{border:0;border-radius:8px;background:var(--navy);color:white;padding:8px 11px;font-size:11px;font-weight:700}.save-row:hover{background:#254a70}.save-row:disabled{opacity:.6;cursor:wait}.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}.bookings{display:grid;gap:10px}.booking{display:grid;grid-template-columns:40px minmax(160px,1fr) minmax(150px,1fr) auto;gap:13px;align-items:center;background:white;border:1px solid var(--line);border-radius:13px;padding:14px}.calendar-icon{width:38px;height:38px;background:#eef4ff;color:var(--blue);border-radius:10px;display:grid;place-items:center;font-size:18px}.booking-name{font-weight:700}.booking-meta{font-size:11px;color:var(--muted);margin-top:4px}.status-ok{border-radius:99px;background:#e5f5ee;color:#16734f;padding:6px 9px;font-size:10px;font-weight:800;text-transform:uppercase}.loading,.error{padding:25px;border-radius:12px;background:white;border:1px solid var(--line);color:var(--muted)}.error{color:#9f3535;border-color:#f1c8c5;background:#fff8f7}.toast{position:fixed;right:24px;bottom:24px;padding:12px 16px;border-radius:11px;background:#18334e;color:white;box-shadow:var(--shadow);font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:20}.toast.show{opacity:1;transform:translateY(0)}
+    @media(max-width:1100px){.metrics{grid-template-columns:repeat(3,minmax(130px,1fr))}.overview-grid{grid-template-columns:1fr}.pipe-row{grid-template-columns:160px 1fr 24px}}
+    @media(max-width:720px){.shell{grid-template-columns:1fr}aside{padding:13px 14px;gap:14px}.brand{padding:0 5px}.nav-label,.side-note{display:none}.nav{grid-template-columns:repeat(3,1fr)}.nav button{justify-content:center;padding:9px 6px;font-size:11px}.nav-icon{display:none}main{padding:20px 14px 34px}.page-title{font-size:23px}.topbar{align-items:flex-start}.avatar{display:none}.metrics{grid-template-columns:repeat(2,minmax(120px,1fr));gap:9px}.metric{padding:13px}.metric-value{font-size:25px}.pipe-row{grid-template-columns:115px 1fr 20px}.booking{grid-template-columns:38px 1fr auto}.booking-agent{display:none}.control.search{min-width:100%;}}
+    /* A quieter, property-led visual language: warm paper, forest ink and clay accents. */
+    body{background:var(--bg);color:var(--ink);font-family:"Aptos","Segoe UI","Helvetica Neue",Arial,sans-serif;line-height:1.45}
+    .shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+    aside{position:sticky;top:0;z-index:30;background:#fffefa;color:var(--ink);border-right:0;border-bottom:1px solid var(--line);padding:12px clamp(16px,3vw,42px);gap:18px;flex-direction:row;align-items:center;justify-content:space-between}
+    .brand{padding:0 9px}.brand-copy{display:grid;gap:2px}.brand-name{color:var(--primary);font-family:Georgia,"Times New Roman",serif;font-size:13px;letter-spacing:.16em}.brand-sub{color:#777b72;font-size:10px;margin-top:0;letter-spacing:.04em}
+    aside>div:nth-child(2){display:flex;align-items:center;gap:12px}
+    .nav-label{color:#777b72;letter-spacing:.1em;padding:0;margin:0;white-space:nowrap}
+    .nav{display:flex;gap:4px}.nav button{position:relative;border-radius:6px;padding:10px 14px;color:#596159;white-space:nowrap}
+    .nav button:hover{background:#f1efe8;color:#2d3c32}
+    .nav button.active{background:#f1efe8;color:#2d3c32}
+    .nav button.active:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;background:#a86647;border-radius:0 2px 2px 0}
+    .side-note{max-width:260px;margin:0;border-radius:6px;border:0;border-left:1px solid #dfded7;padding:4px 0 4px 12px;color:#777b72;background:transparent;font-size:10px;line-height:1.35}
+    .side-note b{display:inline;color:#344238;margin:0 5px 0 0}
+    main{padding-top:25px}
+    .topbar{padding-bottom:17px;margin-bottom:25px;border-bottom:1px solid var(--line)}
+    .eyebrow{color:var(--blue);font-size:10px;letter-spacing:.14em}
+    .page-title{font-family:Georgia,"Times New Roman",serif;font-size:30px;font-weight:600;letter-spacing:-.025em;color:#27352e}
+    .refresh{border-radius:7px;box-shadow:none;background:var(--white);border-color:#d9d8cf;color:#37443b}
+    .refresh:hover{border-color:#a8a99d;background:#fff}
+    .avatar{background:#e6e1d5;color:#36453b;font-family:Georgia,serif}
+    .section-head h2,.panel-title h3{color:#29372f}
+    .section-head h2,.panel-title h3{font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:600;letter-spacing:-.01em}
+    .section-head p{color:#74786f;line-height:1.45}
+    .metrics{gap:12px}
+    .metric{border-radius:9px;padding:15px 16px;background:var(--white);box-shadow:none;border-color:var(--line);border-top:3px solid #a86647}
+    .metric:nth-child(2){border-top-color:#a47a4a}.metric:nth-child(3){border-top-color:#718366}.metric:nth-child(4){border-top-color:#aa6254}.metric:nth-child(5){border-top-color:#65796f}
+    .metric-top{font-size:11.5px;color:#74786f}
+    .metric-icon{width:27px;height:27px;border-radius:50%;background:transparent;border:1px solid #e2e0d7;color:#a86647;font-size:13px}
+    .metric:nth-child(2) .metric-icon{background:transparent;color:#a47a4a}.metric:nth-child(3) .metric-icon{background:transparent;color:#718366}.metric:nth-child(4) .metric-icon{background:transparent;color:#aa6254}.metric:nth-child(5) .metric-icon{background:transparent;color:#65796f}
+    .metric-value{font-size:29px;color:#29372f;margin-top:10px}
+    .metric-foot{color:#85867d}
+    .overview-grid{gap:13px;margin-top:16px}
+    .panel{border-radius:10px;padding:18px;background:var(--white);box-shadow:none;border-color:var(--line)}
+    .panel-title{margin-bottom:13px}.panel-title h3{font-size:15px;font-weight:650}
+    .pill{border-radius:5px;background:#efeee8;color:#646a60;font-size:10px;letter-spacing:.01em}
+    .pipeline{gap:11px}.pipe-row{font-size:11.5px}.pipe-name{color:#505b51}.pipe-track{height:7px;background:#e8e6df}
+    .pipe-fill{background:#a86647;border-radius:0;}
+    .mini-row{padding:11px 0;border-color:#e9e7df;font-size:11.5px}
+    .mini-name{color:#2c3931}.mini-detail{color:#777b72}
+    .priority{border-radius:4px;background:#efeee8;color:#62675e;font-size:9px;padding:4px 7px}
+    .priority.high{background:#f3e6dc;color:#965b3d}.priority.medium{background:#e8ede5;color:#5b7055}
+    .toolbar{gap:8px}.control{border-color:#d8d7ce;border-radius:6px;background:var(--white);padding:9px 10px;color:#36433a}
+    .control:focus,.cell-input:focus,.notes-input:focus{outline:2px solid rgba(168,102,71,.2);border-color:#a86647}
+    .table-wrap{border-radius:9px;box-shadow:none;border-color:var(--line);background:var(--white)}
+    table{min-width:1120px}th{background:#efeee8;color:#686d64;letter-spacing:.08em;font-size:9px;padding:11px 12px;border-color:#deddd5}
+    td{padding:11px 12px;border-color:#eceae3;font-size:11.5px}tbody tr:hover{background:#f8f7f2}
+    .lead-main{color:#29372f}.lead-sub{color:#777b72;font-size:10.5px}
+    .cell-input,.notes-input{border-color:#d8d7ce;border-radius:6px;background:#fffefa;color:#303c34}
+    .save-row{background:#34483e;border-radius:6px;padding:8px 10px}.save-row:hover{background:#26362f}
+    .booking{border-radius:9px;background:var(--white);border-color:var(--line);padding:13px;box-shadow:none}
+    .calendar-icon{background:#efeee8;color:#536a50;border-radius:7px}
+    .booking-name{color:#2b3930}.booking-meta{color:#787c73}
+    .status-ok{border-radius:4px;background:#e7ede3;color:#536a50;padding:5px 8px}
+    .loading,.error{border-radius:8px;background:var(--white);border-color:var(--line)}
+    .toast{border-radius:7px;background:#293a31;box-shadow:0 5px 18px rgba(30,42,34,.18)}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #a86647;outline-offset:2px}
+    .nav button{transition:background .16s ease,color .16s ease,transform .16s ease;overflow:hidden}
+    .nav button:hover{transform:translateX(2px)}
+    .nav button.active:before,.nav button:hover:before{left:9px;right:9px;top:0;bottom:auto;width:auto;height:3px;border-radius:0 0 2px 2px}
+    .overview-grid{grid-template-columns:minmax(0,1.05fr) minmax(320px,.95fr);align-items:start}
+    .workflow-panel{grid-column:1/-1}
+    .workflow-chart{min-width:0}
+    .workflow-meta{display:flex;flex-wrap:wrap;gap:9px 22px;padding:0 2px 13px;margin-bottom:14px;border-bottom:1px solid var(--line)}
+    .workflow-meta span{font-size:11px;color:var(--muted)}
+    .workflow-meta strong{font-family:Georgia,"Times New Roman",serif;font-size:17px;color:#34453a;margin-right:3px}
+    .workflow-flow{display:flex;gap:15px;overflow-x:auto;padding:3px 3px 8px;scrollbar-color:#c6c5bb transparent;scrollbar-width:thin}
+    .flow-step{position:relative;flex:1 0 110px;min-width:110px;padding:12px 11px 10px;border:1px solid var(--line);border-radius:7px;background:#fffefa}
+    .flow-step:not(:last-child):after{content:"";position:absolute;left:100%;top:24px;width:15px;border-top:1px solid #c6c5bb}
+    .flow-step-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+    .flow-step-number{font-size:9px;letter-spacing:.1em;color:#88897e;font-weight:700}
+    .flow-step-top strong{font-family:Georgia,"Times New Roman",serif;font-size:20px;line-height:1;color:#34453a}
+    .flow-step-name{min-height:31px;font-size:10.5px;font-weight:650;line-height:1.35;color:#354238}
+    .flow-step-track{height:4px;background:#eceae3;margin:8px 0 6px;overflow:hidden}
+    .flow-step-track span{display:block;height:100%;background:#a86647}
+    .flow-step-share{font-size:9px;color:#87877e}
+    .agent-panel .panel-title{margin-bottom:3px}
+    .chart-note{font-size:11px;color:var(--muted);margin:4px 0 13px}
+    .agent-legend{display:flex;flex-wrap:wrap;gap:13px;margin-bottom:10px;color:#74786f;font-size:10px}
+    .agent-legend span{display:inline-flex;align-items:center;gap:5px}
+    .agent-legend i{display:inline-block;width:7px;height:7px;border-radius:50%}
+    .agent-bar-leads{background:#66796b}.agent-bar-viewings{background:#c18a5f}.agent-bar-won{background:#35483e}
+    .agent-rows{max-height:330px;overflow:auto;padding-right:3px}
+    .agent-row{padding:10px 0 11px;border-top:1px solid #e9e7df}
+    .agent-row:first-child{border-top:0;padding-top:3px}
+    .agent-row-name{font-size:12px;font-weight:700;color:#303c34;margin-bottom:6px}
+    .agent-bars{display:grid;gap:4px}
+    .agent-bar-line{display:grid;grid-template-columns:60px minmax(50px,1fr) 22px;align-items:center;gap:7px;font-size:9px;color:#777b72}
+    .agent-bar-line b{text-align:right;color:#414d43;font-size:10px}
+    .agent-bar-track{height:5px;background:#eceae3;overflow:hidden}
+    .agent-bar-track i{display:block;height:100%;min-width:0}
+    .latest-panel .panel-title{margin-bottom:13px}
+    .growth-panel{grid-column:1/-1}
+    .growth-chart{width:100%;overflow:hidden}
+    .growth-chart svg{display:block;width:100%;height:auto;min-height:205px}
+    .growth-gridline{stroke:#e8e6df;stroke-width:1}
+    .growth-axis-label,.growth-month{fill:#777b72;font:11px "Aptos","Segoe UI",Arial,sans-serif}
+    .growth-line{fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+    .growth-point{stroke:#fffefa;stroke-width:2}
+    .growth-legend{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:8px;color:#626a60;font-size:11px}
+    .growth-legend span{display:inline-flex;align-items:center;gap:7px}
+    .growth-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}
+    .growth-legend .enquiries{background:var(--primary)}
+    .growth-legend .viewings{background:#64748b}
+    .growth-legend .sales{background:var(--green)}
+    .growth-note{font-size:10px;color:#777b72;margin:12px 0 0}
+    .growth-panel .pill{background:#efeee8;color:#626a60}
+    .metric:nth-child(1),.metric:nth-child(2),.metric:nth-child(3),.metric:nth-child(4),.metric:nth-child(5){border-top-color:var(--line)}
+    .metric:nth-child(1) .metric-icon,.metric:nth-child(2) .metric-icon,.metric:nth-child(3) .metric-icon,.metric:nth-child(4) .metric-icon,.metric:nth-child(5) .metric-icon{color:var(--primary);background:#f8fafc}
+    .agent-bar-leads{background:var(--primary)}
+    .agent-bar-viewings{background:#64748b}
+    .agent-bar-won{background:var(--green)}
+    /* Enterprise palette: cloud canvas, slate structure, cobalt for interaction. */
+    aside{background:var(--primary);color:#fff;border-bottom-color:var(--primary)}
+    .brand-name{color:#fff}
+    .brand-sub,.nav-label{color:#cbd5e1}
+    .nav button{color:#cbd5e1}
+    .nav button:hover,.nav button.active{background:var(--navy2);color:#fff}
+    .nav button.active:before,.nav button:hover:before{background:var(--accent)}
+    .side-note{border-left-color:rgba(255,255,255,.25);color:#cbd5e1}
+    .side-note b{color:#fff}
+    .eyebrow{color:#64748b}
+    .page-title,.section-head h2,.panel-title h3{color:var(--primary)}
+    .avatar{background:#e2e8f0;color:var(--primary)}
+    .metric,.panel,.table-wrap,.booking,.loading,.error{background:#fff}
+    .metric{border-color:var(--line);border-top-color:var(--line);box-shadow:0 2px 8px rgba(15,23,42,.035)}
+    .panel,.table-wrap{box-shadow:0 2px 8px rgba(15,23,42,.035)}
+    .pipe-fill,.flow-step-track span{background:var(--primary)}
+    .flow-step-top strong,.workflow-meta strong{color:var(--primary)}
+    .save-row{background:var(--accent)}
+    .save-row:hover{background:#1d4ed8}
+    .refresh:hover{border-color:var(--accent);color:var(--accent)}
+    .control:focus,.cell-input:focus,.notes-input:focus{outline-color:rgba(37,99,235,.2);border-color:var(--accent)}
+    button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--accent)}
+    .priority.high{background:#fff7ed;color:var(--amber)}
+    .priority.medium{background:#f1f5f9;color:#475569}
+    .status-ok{background:#ecfdf5;color:var(--green)}
+    .calendar-icon{background:#f1f5f9;color:var(--primary)}
+    .growth-panel .pill{background:#f1f5f9;color:#475569}
+    .toast{background:var(--primary)}
+    /* Compact SaaS dashboard layout, inspired by the reference image. */
+    main{width:min(100%,1600px);margin:0 auto;padding-top:26px}
+    .page-title,.section-head h2,.panel-title h3,.brand-name{font-family:"Aptos","Segoe UI","Helvetica Neue",Arial,sans-serif}
+    .page-title{font-size:28px;font-weight:650;letter-spacing:-.035em}
+    .section-head h2,.panel-title h3{font-size:15px;font-weight:650;letter-spacing:-.015em}
+    .brand-name{font-size:15px;font-weight:750;letter-spacing:-.02em}
+    .brand-sub{font-family:"Aptos","Segoe UI",Arial,sans-serif}
+    .topbar{margin-bottom:22px;padding-bottom:15px}
+    .metrics{gap:13px}
+    .metric{min-height:124px;padding:16px 18px;border-radius:12px}
+    .metric-value{font-size:28px}
+    .overview-grid{grid-template-columns:minmax(0,1.35fr) minmax(320px,.85fr);gap:16px;margin-top:17px}
+    .growth-panel,.agent-panel{grid-column:auto;min-height:310px}
+    .workflow-panel,.latest-panel{grid-column:1/-1}
+    .panel{border-radius:12px;padding:18px 20px}
+    .growth-chart svg{min-height:205px}
+    .chart-note{margin:5px 0 11px}
+    .workflow-flow{gap:13px}
+    .flow-step{background:#fff;border-radius:8px}
+    .mini-row{grid-template-columns:minmax(180px,1.25fr) minmax(130px,.8fr) auto;gap:15px;padding:13px 5px}
+    .mini-row:first-child{padding-top:5px}
+    .mini-name{color:var(--primary)}
+    .latest-panel .pill{border:0;cursor:pointer}
+    .latest-panel .pill:hover{background:#dbeafe;color:var(--accent)}
+    .nav button:hover{transform:translateY(-1px)}
+    @media(max-width:1100px){.overview-grid{grid-template-columns:1fr}.growth-panel,.agent-panel,.workflow-panel,.latest-panel{grid-column:auto}}
+    @media(max-width:720px){main{width:100%;padding-top:20px}.metric{min-height:110px}.overview-grid{gap:11px}.mini-row{grid-template-columns:minmax(110px,1fr) minmax(90px,.8fr) auto;gap:8px;padding:11px 2px}}
+    @media(max-width:1200px){.side-note{display:none}}
+    @media(max-width:1100px){.overview-grid{grid-template-columns:1fr}.workflow-panel{grid-column:auto}}
+    @media(max-width:720px){aside{position:relative;flex-wrap:wrap;gap:9px;padding:10px 14px}.brand{padding:0 3px}aside>div:nth-child(2){order:3;display:flex;flex-direction:column;align-items:stretch;gap:4px;width:100%}.nav-label{display:block;padding:0 3px;font-size:9px}.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.nav button{justify-content:center;padding:10px 5px;font-size:11px;min-width:0}.nav-icon{display:none}.side-note{display:none}main{padding:20px 14px 34px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside>
+      <div class="brand"><div class="brand-copy"><div class="brand-name">REAL ESTATE</div><div class="brand-sub">Operations desk</div></div></div>
+      <div><div class="nav-label">Workspace</div><nav class="nav">
+        <button class="active" data-view="overview"><span class="nav-icon">▦</span>Overview</button>
+        <button data-view="leads"><span class="nav-icon">◉</span>Leads</button>
+        <button data-view="bookings"><span class="nav-icon">▣</span>Bookings</button>
+      </nav></div>
+      <div class="side-note"><b>Live CRM data</b>Changes saved here update the connected Google Sheet. Booking emails and calendar events remain managed by your n8n workflow.</div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div><div class="eyebrow">Real estate · team view</div><h1 class="page-title" id="pageTitle">Manager overview</h1></div>
+        <div class="top-actions"><button class="refresh" id="refreshBtn">↻ &nbsp;Refresh</button><div class="avatar">M</div></div>
+      </header>
+
+      <div id="loading" class="loading">Loading leads, bookings, and team…</div>
+      <div id="loadError" class="error" hidden></div>
+
+      <section id="overviewView" class="view active">
+        <div class="metrics" id="metricGrid"></div>
+        <div class="overview-grid">
+          <div class="panel growth-panel">
+            <div class="panel-title"><h3>Company growth</h3><span class="pill">Illustrative sample</span></div>
+            <p class="chart-note">Monthly performance index · June = 100</p>
+            <div id="companyGrowthChart" class="growth-chart"></div>
+            <div class="growth-legend" aria-label="Chart legend"><span><i class="enquiries"></i>Enquiries</span><span><i class="viewings"></i>Viewings</span><span><i class="sales"></i>Completed sales</span></div>
+            <p class="growth-note">Sample figures for layout preview only; this chart is not connected to CRM records.</p>
+          </div>
+          <div class="panel agent-panel">
+            <div class="panel-title"><h3>Salesperson progress</h3><span class="pill" id="agentSummary">Current snapshot</span></div>
+            <p class="chart-note">Assigned leads, confirmed viewings and Won leads</p>
+            <div id="agentChart" class="agent-chart"></div>
+          </div>
+          <div class="panel workflow-panel">
+            <div class="panel-title"><h3>Lead workflow</h3><span class="pill" id="workflowSummary">Live sheet data</span></div>
+            <div id="pipeline" class="workflow-chart"></div>
+          </div>
+          <div class="panel latest-panel"><div class="panel-title"><h3>Latest leads</h3><button class="pill nav-shortcut" data-view="leads">View all</button></div><div id="latestLeads" class="mini-list"></div></div>
+        </div>
+      </section>
+
+      <section id="leadsView" class="view" hidden>
+        <div class="section-head"><div><h2>Lead management</h2><p>Update stage, owner, follow-up date, and notes. Save a row to sync it to Sheets.</p></div></div>
+        <div class="toolbar" style="margin-bottom:13px">
+          <input id="leadSearch" class="control search" placeholder="Search name, email, property, or location">
+          <select id="stageFilter" class="control"><option value="">All CRM stages</option></select>
+          <select id="priorityFilter" class="control"><option value="">All priorities</option><option>High</option><option>Medium</option><option>Low</option></select>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Lead</th><th>Property</th><th>Budget</th><th>Priority</th><th>CRM stage</th><th>Assigned agent</th><th>Follow-up</th><th>Contact notes</th><th></th></tr></thead><tbody id="leadRows"></tbody></table><div id="noLeads" class="empty" hidden>No leads match these filters.</div></div>
+      </section>
+
+      <section id="bookingsView" class="view" hidden>
+        <div class="section-head"><div><h2>Confirmed viewings</h2><p>Appointments recorded in the bookings sheet.</p></div><span id="bookingCount" class="pill"></span></div>
+        <div id="bookingRows" class="bookings"></div>
+      </section>
+    </main>
+  </div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STAGES = ['NEW','Contact Attempted','Contacted','Viewing Scheduled','Viewed','Negotiating','Won','Lost','Nurture'];
+    let appData = null;
+    let toastTimer = null;
+
+    function esc(value) {
+      return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
+    function money(value) {
+      const n = Number(String(value || '').replace(/[^0-9.]/g, ''));
+      return Number.isFinite(n) && n ? 'AED ' + n.toLocaleString('en-US') : (value ? 'AED ' + esc(value) : '—');
+    }
+    function notify(message) {
+      const el = document.getElementById('toast'); el.textContent = message; el.classList.add('show');
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+    function loadData() {
+      document.getElementById('loading').hidden = false;
+      document.getElementById('loadError').hidden = true;
+      google.script.run.withSuccessHandler(data => {
+        appData = data; document.getElementById('loading').hidden = true;
+        renderAll();
+      }).withFailureHandler(err => {
+        document.getElementById('loading').hidden = true;
+        const el = document.getElementById('loadError'); el.hidden = false;
+        el.textContent = 'Could not load CRM data: ' + (err && err.message ? err.message : err);
+      }).getManagerDashboard();
+    }
+    function renderAll() { renderMetrics(); renderPipeline(); renderAgentChart(); renderLatest(); renderLeadFilters(); renderLeads(); renderBookings(); }
+    function renderMetrics() {
+      const m = appData.metrics;
+      const items = [
+        ['Total leads',m.totalLeads,'All captured enquiries','▤'],
+        ['High priority',m.highPriority,'Needs fast attention','↑'],
+        ['Confirmed viewings',m.confirmedMeetings,'Booked on calendar','▣'],
+        ['Needs review',m.needsReview,'Unassigned or awaiting review','!'],
+        ['Active agents',m.activeAgents,'Available team members','◉']
+      ];
+      document.getElementById('metricGrid').innerHTML = items.map(x => `<article class="metric"><div class="metric-top"><span>${esc(x[0])}</span><span class="metric-icon">${esc(x[3])}</span></div><div class="metric-value">${Number(x[1]) || 0}</div><div class="metric-foot">${esc(x[2])}</div></article>`).join('');
+    }
+    function renderPipeline(data = appData, sample = false) {
+      const stages = data.pipeline || [];
+      const total = Number(data.metrics.totalLeads) || 0;
+      const max = Math.max(1, ...stages.map(x => Number(x.count) || 0));
+      const leads = data.leads || [];
+      const progressed = leads.filter(lead => String(lead.crmStage).toUpperCase() !== 'NEW').length;
+      const won = leads.filter(lead => String(lead.crmStage).toLowerCase() === 'won').length;
+      const booked = (data.bookings || []).length;
+      document.getElementById('workflowSummary').textContent = sample ? 'Illustrative sample' : `${total} leads · ${booked} viewings`;
+      document.getElementById('pipeline').innerHTML = `
+        <div class="workflow-meta">
+          <span><strong>${progressed}</strong> moved past New</span>
+          <span><strong>${booked}</strong> confirmed viewings</span>
+          <span><strong>${won}</strong> Won</span>
+        </div>
+        <div class="workflow-flow" role="list" aria-label="Lead counts across CRM workflow stages">
+          ${stages.map((item, index) => {
+            const count = Number(item.count) || 0;
+            const width = count ? Math.max(4, count / max * 100) : 0;
+            const share = total ? Math.round(count / total * 100) : 0;
+            return `<div class="flow-step" role="listitem">
+              <div class="flow-step-top"><span class="flow-step-number">${String(index + 1).padStart(2,'0')}</span><strong>${count}</strong></div>
+              <div class="flow-step-name">${esc(item.stage)}</div>
+              <div class="flow-step-track"><span style="width:${width}%"></span></div>
+              <div class="flow-step-share">${share}% of leads</div>
+            </div>`;
+          }).join('')}
+        </div>`;
+    }
+    function renderAgentChart(data = appData, sample = false) {
+      const chart = document.getElementById('agentChart');
+      const agents = (data.agents || []).map(agent => {
+        const owned = (data.leads || []).filter(lead => lead.assignedAgent === agent.id);
+        return {
+          name: agent.name,
+          leads: owned.length,
+          viewings: (data.bookings || []).filter(item => item.agent === agent.name).length,
+          won: owned.filter(lead => String(lead.crmStage).toLowerCase() === 'won').length
+        };
+      }).sort((a, b) => b.won - a.won || b.viewings - a.viewings || b.leads - a.leads);
+      document.getElementById('agentSummary').textContent = sample ? 'Illustrative sample' : 'Current snapshot';
+      if (!agents.length) {
+        chart.innerHTML = '<div class="empty">No active salespeople found.</div>';
+        return;
+      }
+      const maxima = {
+        leads: Math.max(1, ...agents.map(agent => agent.leads)),
+        viewings: Math.max(1, ...agents.map(agent => agent.viewings)),
+        won: Math.max(1, ...agents.map(agent => agent.won))
+      };
+      const bars = [
+        ['leads','Leads','agent-bar-leads'],
+        ['viewings','Viewings','agent-bar-viewings'],
+        ['won','Won','agent-bar-won']
+      ];
+      chart.innerHTML = `<div class="agent-legend">${bars.map(([key,label,cls]) => `<span><i class="${cls}"></i>${label}</span>`).join('')}</div>
+        <div class="agent-rows">${agents.map(agent => `<article class="agent-row">
+          <div class="agent-row-name">${esc(agent.name)}</div>
+          <div class="agent-bars">${bars.map(([key,label,cls]) => {
+            const value = agent[key];
+            const width = value ? Math.max(4, value / maxima[key] * 100) : 0;
+            return `<div class="agent-bar-line"><span>${label}</span><div class="agent-bar-track"><i class="${cls}" style="width:${width}%"></i></div><b>${value}</b></div>`;
+          }).join('')}</div>
+        </article>`).join('')}</div>`;
+    }
+    function renderPreviewCharts() {
+      const demoAgents = [
+        {id:'DEMO_A',name:'Agent A'},
+        {id:'DEMO_B',name:'Agent B'},
+        {id:'DEMO_C',name:'Agent C'}
+      ];
+      const demoLeads = [
+        ['DEMO_A','Won'],['DEMO_A','Viewing Scheduled'],['DEMO_A','Contacted'],['DEMO_A','Contact Attempted'],['DEMO_A','NEW'],['DEMO_A','NEW'],
+        ['DEMO_B','Viewing Scheduled'],['DEMO_B','Contact Attempted'],['DEMO_B','Contact Attempted'],['DEMO_B','NEW'],['DEMO_B','Nurture'],
+        ['DEMO_C','Negotiating'],['DEMO_C','Contacted'],['DEMO_C','NEW'],['DEMO_C','NEW']
+      ].map(([assignedAgent,crmStage]) => ({assignedAgent,crmStage}));
+      const demoBookings = [{agent:'Agent A'},{agent:'Agent B'}];
+      const demoData = {
+        metrics:{totalLeads:demoLeads.length},
+        leads:demoLeads,
+        agents:demoAgents,
+        bookings:demoBookings,
+        pipeline:STAGES.map(stage => ({stage,count:demoLeads.filter(lead => lead.crmStage === stage).length}))
+      };
+      renderPipeline(demoData,true);
+      renderAgentChart(demoData,true);
+    }
+    function renderCompanyGrowthChart() {
+      const months = ['Jun','Jul','Aug','Sep','Oct','Nov'];
+      const series = [
+        {name:'Enquiries',color:'#0f172a',values:[100,112,108,132,149,164]},
+        {name:'Viewings',color:'#64748b',values:[100,109,124,119,145,169]},
+        {name:'Completed sales',color:'#15803d',values:[100,118,114,137,151,181]}
+      ];
+      const x = index => 76 + index * 145;
+      const y = value => 205 - ((value - 80) / 120) * 160;
+      const ticks = [80,120,160,200];
+      const grid = ticks.map(value => `<g><line class="growth-gridline" x1="58" y1="${y(value)}" x2="818" y2="${y(value)}"></line><text class="growth-axis-label" x="8" y="${y(value)+4}">${value}</text></g>`).join('');
+      const monthLabels = months.map((month,index) => `<text class="growth-month" text-anchor="middle" x="${x(index)}" y="229">${month}</text>`).join('');
+      const lines = series.map(item => {
+        const points = item.values.map((value,index) => `${x(index)},${y(value)}`).join(' ');
+        const dots = item.values.map((value,index) => `<circle class="growth-point" cx="${x(index)}" cy="${y(value)}" r="4.5" fill="${item.color}"><title>${item.name}, ${months[index]}: ${value}</title></circle>`).join('');
+        return `<polyline class="growth-line" stroke="${item.color}" points="${points}"></polyline>${dots}`;
+      }).join('');
+      document.getElementById('companyGrowthChart').innerHTML = `<svg viewBox="0 0 840 240" role="img" aria-label="Illustrative company growth index from June to November for enquiries, viewings, and completed sales"><title>Illustrative company growth index, June to November</title>${grid}${lines}${monthLabels}</svg>`;
+    }
+    function renderLatest() {
+      const leads = appData.leads.slice(0, 5);
+      document.getElementById('latestLeads').innerHTML = leads.length ? leads.map(lead => `<div class="mini-row"><div><div class="mini-name">${esc(lead.customerName)}</div><div class="mini-detail">${esc(lead.propertyType)} · ${esc(lead.location)}</div></div><div class="mini-detail">${esc(lead.crmStage)}</div><span class="priority ${String(lead.priority).toLowerCase() === 'high' ? 'high' : String(lead.priority).toLowerCase() === 'medium' ? 'medium' : ''}">${esc(lead.priority)}</span></div>`).join('') : '<div class="empty">No leads yet.</div>';
+    }
+    function renderLeadFilters() {
+      const select = document.getElementById('stageFilter');
+      if (select.options.length <= 1) STAGES.forEach(stage => { const o = document.createElement('option'); o.value = stage; o.textContent = stage; select.appendChild(o); });
+    }
+    function filteredLeads() {
+      const query = document.getElementById('leadSearch').value.trim().toLowerCase();
+      const stage = document.getElementById('stageFilter').value;
+      const priority = document.getElementById('priorityFilter').value;
+      return appData.leads.filter(lead => {
+        const haystack = [lead.customerName,lead.email,lead.phone,lead.propertyType,lead.location,lead.requirements,lead.leadId].join(' ').toLowerCase();
+        return (!query || haystack.includes(query)) && (!stage || lead.crmStage === stage) && (!priority || lead.priority === priority);
+      });
+    }
+    function renderLeads() {
+      const rows = filteredLeads();
+      document.getElementById('noLeads').hidden = rows.length > 0;
+      document.getElementById('leadRows').innerHTML = rows.map(lead => {
+        const stageOptions = STAGES.map(stage => `<option value="${esc(stage)}" ${stage === lead.crmStage ? 'selected' : ''}>${esc(stage)}</option>`).join('');
+        const agentOptions = '<option value="">Unassigned</option>' + appData.agents.map(agent => `<option value="${esc(agent.id)}" ${agent.id === lead.assignedAgent ? 'selected' : ''}>${esc(agent.name)}</option>`).join('');
+        const priorityClass = String(lead.priority).toLowerCase() === 'high' ? 'high' : String(lead.priority).toLowerCase() === 'medium' ? 'medium' : '';
+        return `<tr data-id="${esc(lead.leadId)}"><td><div class="lead-main">${esc(lead.customerName)}</div><div class="lead-sub">${esc(lead.email)}${lead.phone ? ' · ' + esc(lead.phone) : ''}</div><div class="lead-sub">${esc(lead.leadId)}</div></td><td><div class="lead-main">${esc(lead.propertyType || '—')}</div><div class="lead-sub">${esc(lead.location)}</div><div class="lead-sub">${esc(lead.requirements)}</div></td><td>${money(lead.budget)}</td><td><span class="priority ${priorityClass}">${esc(lead.priority)}</span></td><td><select class="cell-input" data-field="stage">${stageOptions}</select></td><td><select class="cell-input" data-field="agent">${agentOptions}</select></td><td><input class="cell-input date" type="date" data-field="followup" value="${esc(lead.nextFollowUp)}"></td><td><textarea class="notes-input" data-field="notes" maxlength="2000" placeholder="Add a note">${esc(lead.contactNotes)}</textarea></td><td><button class="save-row" data-action="save">Save</button></td></tr>`;
+      }).join('');
+    }
+    function renderBookings() {
+      const rows = appData.bookings;
+      document.getElementById('bookingCount').textContent = rows.length + ' confirmed';
+      document.getElementById('bookingRows').innerHTML = rows.length ? rows.map(item => `<article class="booking"><div class="calendar-icon">▣</div><div><div class="booking-name">${esc(item.customerName)}</div><div class="booking-meta">${esc(item.leadId)}</div></div><div class="booking-agent"><div class="booking-name">${esc(item.start)}</div><div class="booking-meta">${esc(item.agent)}</div></div><span class="status-ok">${esc(item.status)}</span></article>`).join('') : '<div class="panel empty">No confirmed viewings yet.</div>';
+    }
+    function switchView(name) {
+      document.querySelectorAll('.view').forEach(view => { view.hidden = view.id !== name + 'View'; view.classList.toggle('active', view.id === name + 'View'); });
+      document.querySelectorAll('.nav button').forEach(button => button.classList.toggle('active', button.dataset.view === name));
+      const titles = {overview:'Manager overview',leads:'Lead management',bookings:'Confirmed viewings'};
+      document.getElementById('pageTitle').textContent = titles[name] || 'Manager overview';
+    }
+    function saveLead(button) {
+      const row = button.closest('tr'); if (!row) return;
+      const payload = {
+        leadId: row.dataset.id,
+        crmStage: row.querySelector('[data-field="stage"]').value,
+        assignedAgent: row.querySelector('[data-field="agent"]').value,
+        nextFollowUp: row.querySelector('[data-field="followup"]').value,
+        contactNotes: row.querySelector('[data-field="notes"]').value
+      };
+      button.disabled = true; button.textContent = 'Saving…';
+      google.script.run.withSuccessHandler(() => {
+        button.disabled = false; button.textContent = 'Saved'; notify('Lead updated in Google Sheets.'); loadData();
+      }).withFailureHandler(err => {
+        button.disabled = false; button.textContent = 'Save'; notify('Could not save: ' + (err && err.message ? err.message : err));
+      }).updateManagerLead(payload);
+    }
+    document.addEventListener('click', event => {
+      const nav = event.target.closest('[data-view]'); if (nav) switchView(nav.dataset.view);
+      const save = event.target.closest('[data-action="save"]'); if (save) saveLead(save);
+    });
+    document.getElementById('refreshBtn').addEventListener('click', loadData);
+    ['leadSearch','stageFilter','priorityFilter'].forEach(id => document.getElementById(id).addEventListener('input', renderLeads));
+    renderPreviewCharts();
+    renderCompanyGrowthChart();
+    loadData();
+  </script>
+</body>
+</html>
