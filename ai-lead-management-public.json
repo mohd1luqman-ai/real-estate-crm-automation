@@ -1,0 +1,821 @@
+{
+  "name": "AI Lead Management (Sanitized Template)",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "794423c8-1063-4708-a88c-50ee0581e836",
+              "name": "customer_name",
+              "value": "={{$json.body.customer_name}}",
+              "type": "string"
+            },
+            {
+              "id": "78b825c4-c3ae-4659-9645-a8fad6b4a023",
+              "name": "email",
+              "value": "={{$json.body.email}}",
+              "type": "string"
+            },
+            {
+              "id": "34c242d6-2cdd-48b1-98d6-7619c857b10a",
+              "name": "phone",
+              "value": "={{$json.body.phone}}",
+              "type": "string"
+            },
+            {
+              "id": "0e61e70e-e6ee-4355-8b7e-db75193d58d7",
+              "name": "property_type",
+              "value": "={{$json.body.property_type}}",
+              "type": "string"
+            },
+            {
+              "id": "811c3cf9-5642-4e16-aea5-9fcf40cc9f29",
+              "name": "location",
+              "value": "={{$json.body.location}}",
+              "type": "string"
+            },
+            {
+              "id": "2ffb6e3b-b9c8-4fff-9c01-2abc850764e4",
+              "name": "budget",
+              "value": "={{$json.body.budget}}",
+              "type": "string"
+            },
+            {
+              "id": "66326b51-eac3-4bb7-a4e3-5f5aab81dde4",
+              "name": "requirements",
+              "value": "={{$json.body.requirements}}",
+              "type": "string"
+            },
+            {
+              "id": "a9ab77bb-796b-421b-8144-b5d8ff04ceb8",
+              "name": "preferred_slot_1",
+              "value": "={{$json.body.preferred_slot_1}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        304,
+        32
+      ],
+      "id": "282cccb9-5bb8-4da0-abdb-045718e3dfef",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "REPLACE_WITH_UNIQUE_WEBHOOK_PATH",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        64,
+        -160
+      ],
+      "id": "9ef84627-3c05-416f-84ea-da5cbe1457be",
+      "name": "Webhook"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "responses": {
+          "values": [
+            {
+              "content": "={{\n\"Classify this real-estate enquiry as High, Medium, or Low priority.\\n\" +\n\"Use only the budget and requirements. Do not invent details.\\n\" +\n\"High: budget is at least AED 1,000,000 or the requirements clearly say it is urgent.\\n\" +\n\"Medium: budget is AED 500,000–999,999.\\n\" +\n\"Low: budget is below AED 500,000 or key details are missing.\\n\" +\n\"Return only valid JSON with keys priority, summary, and reason.\\n\" +\n\"Property type: \" + $json.property_type + \"\\n\" +\n\"Location: \" + $json.location + \"\\n\" +\n\"Budget AED: \" + $json.budget + \"\\n\" +\n\"Requirements: \" + $json.requirements\n}}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        -192
+      ],
+      "id": "221d667c-6faf-4549-a759-8db0023d199b",
+      "name": "Message a model"
+    },
+    {
+      "parameters": {
+        "jsCode": "const lead = $(\"Edit Fields\").first().json;\nconst agents = $input.all().map(item => item.json);\n\nfunction toNumber(value) {\n  const cleaned = String(value ?? \"\").replace(/[^\\d.-]/g, \"\");\n  return cleaned ? Number(cleaned) : NaN;\n}\n\nconst budget = toNumber(lead.budget);\nconst requirements = String(lead.requirements ?? \"\");\nconst urgent = /\\b(urgent|immediately|asap|ready to buy|need immediately)\\b/i.test(requirements);\nconst high = urgent || (Number.isFinite(budget) && budget >= 1000000);\n\nconst agent = agents.find(a => {\n  const active = String(a.active ?? \"\").trim().toLowerCase() === \"true\";\n  const min = toNumber(a.min_monthly_budget_aed);\n  const max = toNumber(a.max_monthly_budget_aed);\n  return active && Number.isFinite(budget) && budget >= min && budget <= max;\n});\n\nconst budgetLabel = Number.isFinite(budget)\n  ? `AED ${budget.toLocaleString(\"en-US\")}`\n  : \"not provided\";\n\nreturn [{\n  json: {\n    ...lead,\n    priority: high ? \"High\" : \"Low\",\n    summary: `${lead.property_type || \"Accommodation\"} in ${lead.location || \"unspecified area\"}; budget ${budgetLabel}.`,\n    reason: urgent\n      ? \"High priority because the requirements mention urgency.\"\n      : high\n        ? \"High priority because the budget is at least AED 1,000,000.\"\n        : \"Low priority because no urgency was mentioned and the budget is below AED 1,000,000.\",\n    lead_id: `LEAD-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,\n    source: \"form\",\n    assigned_agent_id: agent?.agent_id || \"\",\n    lead_status: agent ? \"Assigned\" : \"Needs review\",\n    assignment_reason: agent\n      ? `${agent.name} matches the monthly budget range AED ${agent.min_monthly_budget_aed}–${agent.max_monthly_budget_aed}.`\n      : \"No active salesperson matches this monthly budget range.\",\n    preferred_slot_1: lead.preferred_slot_1 || \"\",\n    preferred_slot_2: lead.preferred_slot_2 || \"\",\n    crm_stage: \"NEW\",\n  },\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "2d7352df-7816-4669-999c-ff50456db96a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e3bb5f09-a9a2-459f-86b0-8b7e831b78df",
+              "leftValue": "={{ $json.priority }}",
+              "rightValue": "High",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1216,
+        0
+      ],
+      "id": "018cf03c-d110-4aa0-8dfe-ee5305663179",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id",
+          "cachedResultName": "CRM spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SHEET_TAB_ID",
+          "mode": "id",
+          "cachedResultName": "ai triage"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "customer_name",
+              "displayName": "customer_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "property_type",
+              "displayName": "property_type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "requirements",
+              "displayName": "requirements",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "reason",
+              "displayName": "reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "assigned_agent_id",
+              "displayName": "assigned_agent_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "lead_status",
+              "displayName": "lead_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "preferred_slot_1",
+              "displayName": "preferred_slot_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "preferred_slot_2",
+              "displayName": "preferred_slot_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "assignment_reason",
+              "displayName": "assignment_reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "crm_stage",
+              "displayName": "crm_stage",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "last_contacted_at",
+              "displayName": "last_contacted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "next_follow_up_at",
+              "displayName": "next_follow_up_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "contact_notes",
+              "displayName": "contact_notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "viewing_outcome",
+              "displayName": "viewing_outcome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1472,
+        -320
+      ],
+      "id": "45e494ec-d163-4802-b74c-eba5f682639d",
+      "name": "Append row in sheet"
+    },
+    {
+      "parameters": {
+        "sendTo": "REPLACE_WITH_RECIPIENT_EMAIL",
+        "subject": "High-priority real-estate lead",
+        "emailType": "text",
+        "message": "=A high-priority enquiry arrived.  Name: {{$json.customer_name}} Email: {{$json.email}} Phone: {{$json.phone}} Property: {{$json.property_type}} Location: {{$json.location}} Budget: AED {{$json.budget}} Summary: {{$json.summary}} Reason: {{$json.reason}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1568,
+        -160
+      ],
+      "id": "23c063d1-baa6-404c-a34a-39add0d883cc",
+      "name": "Send a message"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id",
+          "cachedResultName": "CRM spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SHEET_TAB_ID",
+          "mode": "id",
+          "cachedResultName": "salespeople"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        720,
+        16
+      ],
+      "id": "49ce449a-242d-468d-bd50-47c275092adb",
+      "name": "Get row(s) in sheet"
+    },
+    {
+      "parameters": {
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "id",
+          "cachedResultName": "Primary Calendar"
+        },
+        "timeMin": "={{ DateTime.fromFormat(($json.preferred_slot_1 || '').trim(), 'yyyy-MM-dd HH:mm', { zone: 'Asia/Dubai' }).toISO() }}",
+        "timeMax": "={{ DateTime.fromFormat(($json.preferred_slot_1 || '').trim(), 'yyyy-MM-dd HH:mm', { zone: 'Asia/Dubai' }).plus({ minutes: 30 }).toISO() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1200,
+        144
+      ],
+      "id": "d76da262-fe90-40c9-b3d4-e55ab5660486",
+      "name": "Get availability in a calendar"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a36b25b2-ed8e-4ff1-a3d6-c21daaf1cd46",
+              "leftValue": "={{$json.available}}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1424,
+        144
+      ],
+      "id": "c178aa6c-2bb5-4301-b642-8ebe1250c6e7",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "id",
+          "cachedResultName": "Primary Calendar"
+        },
+        "start": "={{ DateTime.fromFormat(($('Code in JavaScript').item.json.preferred_slot_1 || '').trim(), 'yyyy-MM-dd HH:mm', { zone: 'Asia/Dubai' }).toISO() }}",
+        "end": "={{ DateTime.fromFormat(($('Code in JavaScript').item.json.preferred_slot_1 || '').trim(), 'yyyy-MM-dd HH:mm', { zone: 'Asia/Dubai' }).plus({ minutes: 30 }).toISO() }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('Code in JavaScript').item.json.email }}"
+          ],
+          "sendUpdates": "all",
+          "summary": "={{ 'Property viewing - ' + $('Code in JavaScript').item.json.customer_name }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.4,
+      "position": [
+        1616,
+        128
+      ],
+      "id": "cb4fcd99-da17-4d6e-aead-984056686fa2",
+      "name": "Create an event"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id",
+          "cachedResultName": "CRM spreadsheet"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SHEET_TAB_ID",
+          "mode": "id",
+          "cachedResultName": "bookings"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "booking_id": "={{ 'BOOK-' + $now.toMillis() }}",
+            "lead_id": "={{ $('Code in JavaScript').item.json.lead_id }}",
+            "assigned_agent_id": "={{ $('Code in JavaScript').item.json.assigned_agent_id }}",
+            "preferred_slot_1": "={{ $('Code in JavaScript').item.json.preferred_slot_1 }}",
+            "confirmed_start": "={{ $json.start.dateTime }}",
+            "timezone": "\tAsia/Dubai",
+            "meeting_status": "\tConfirmed",
+            "calendar_event_id": "=\t{{ $json.id }}",
+            "source": "=\t{{ $('Code in JavaScript').item.json.source }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "booking_id",
+              "displayName": "booking_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lead_id",
+              "displayName": "lead_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "assigned_agent_id",
+              "displayName": "assigned_agent_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "preferred_slot_1",
+              "displayName": "preferred_slot_1",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "preferred_slot_2",
+              "displayName": "preferred_slot_2",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "confirmed_start",
+              "displayName": "confirmed_start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "timezone",
+              "displayName": "timezone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "meeting_status",
+              "displayName": "meeting_status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "calendar_event_id",
+              "displayName": "calendar_event_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1776,
+        -16
+      ],
+      "id": "1a2a616c-a6b8-4860-b595-2605dc6ae1cc",
+      "name": "Append row in sheet1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Code in JavaScript').item.json.email }}",
+        "subject": "=Requested viewing time unavailable",
+        "emailType": "text",
+        "message": "={{ 'Hi ' + $('Code in JavaScript').item.json.customer_name + ', the requested viewing time ' + $('Code in JavaScript').item.json.preferred_slot_1 + ' is unavailable, so no booking was made. Please reply with another preferred date and time.' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1616,
+        336
+      ],
+      "id": "96b6ddd7-4106-4617-878c-d36975983d3e",
+      "name": "Send a message1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get availability in a calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get availability in a calendar": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
